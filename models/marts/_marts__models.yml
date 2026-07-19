@@ -1,0 +1,53 @@
+version: 2
+
+models:
+  - name: fct_orders
+    description: "Fact table for Olist orders"
+    columns:
+      - name: order_id
+        tests: [unique, not_null]
+      - name: customer_unique_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_olist_customers')
+                field: customer_unique_id
+      - name: max_review_score
+        tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5]
+              config:
+                where: "max_review_score is not null"
+
+  - name: fct_order_items
+    description: "Fact table for Olist order items"
+    columns:
+      - name: order_item_pk
+        tests: [unique, not_null]
+      - name: order_id
+        tests: [not_null]
+
+  - name: dim_customers
+    description: "Dimension table for Olist customers"
+    columns:
+      - name: customer_id
+        tests: [unique, not_null]
+      - name: customer_segment
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["loyal", "repeat", "one time"]
+
+  - name: dim_products
+    description: "Dimension table for Olist products"
+    columns:
+      - name: product_id
+        tests: [unique, not_null]
+
+  - name: dim_sellers
+    description: "Dimension table for Olist sellers"
+    columns:
+      - name: seller_id
+        tests: [unique, not_null]

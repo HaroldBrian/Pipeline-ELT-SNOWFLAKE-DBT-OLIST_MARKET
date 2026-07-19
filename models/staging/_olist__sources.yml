@@ -1,0 +1,60 @@
+version: 2
+
+sources:
+  - name: olist_raw
+    description: "Raw Olist data"
+    database: "OLIST"
+    schema: RAW
+    tables:
+      - name: olist_orders
+        description: "The main orders table"
+        columns:
+          - name: order_id
+            test: [not_null, unique]
+          - name: customer_id
+            test: [not_null]
+
+      - name: olist_order_items
+        description: "The items in each order"
+        columns:
+          - name: order_item_id
+            test: [not_null, unique]
+          - name: order_id
+            test: [not_null]
+          - name: product_id
+            test: [not_null]
+
+      - name: olist_customers
+        description: "Customer information linked to orders"
+        columns:
+          - name: customer_id
+            test: [not_null, unique]
+
+      - name: olist_order_payments
+        description: "Payment details for each order"
+        columns:
+          - name: payment_id
+            test: [not_null, unique]
+
+      - name: olist_order_reviews
+        description: "Customer reviews and scores for orders"
+        columns:
+          - name: review_id
+            test: [not_null, unique]
+          - name: order_id
+            test: [not_null]
+
+      - name: olist_products
+        description: "Product catalog with dimensions and category"
+        columns:
+          - name: product_id
+            test: [not_null, unique]
+
+      - name: olist_sellers
+        description: "Seller information and location"
+        columns:
+          - name: seller_id
+            test: [not_null, unique]
+
+      - name: olist_geolocation
+        description: "Zip code to lat/lng geolocation mapping"
