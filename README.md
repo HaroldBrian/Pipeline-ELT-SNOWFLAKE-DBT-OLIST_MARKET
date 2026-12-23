@@ -1,5 +1,7 @@
 # Pipeline ELT e-commerce avec dbt et Snowflake
 
+[![dbt](https://github.com/HaroldBrian/Pipeline-ELT-SNOWFLAKE-DBT-OLIST_MARKET/actions/workflows/dbt.yml/badge.svg)](https://github.com/HaroldBrian/Pipeline-ELT-SNOWFLAKE-DBT-OLIST_MARKET/actions/workflows/dbt.yml)
+
 Pipeline analytique complet construit sur le dataset public Olist (e-commerce brésilien, ~100 000 commandes). Les données brutes partent de fichiers CSV, transitent par Amazon S3, sont chargées dans Snowflake, puis transformées avec dbt en un modèle en étoile prêt pour l'analyse et la BI.
 
 L'objectif de ce projet est de montrer une chaîne de transformation de bout en bout telle qu'on la rencontre en entreprise : une donnée brute qu'on ne touche jamais, des couches de transformation successives, des tests de qualité, de la documentation générée automatiquement et un historique des changements.
@@ -9,7 +11,8 @@ L'objectif de ce projet est de montrer une chaîne de transformation de bout en 
 - Stockage : Amazon S3 (zone de dépôt des fichiers bruts)
 - Data warehouse : Snowflake
 - Transformation : dbt (data build tool)
-- Restitution : Power BI / Looker (couche marts)
+- Intégration continue : GitHub Actions, sur une base DuckDB locale
+- Restitution : couche marts prête à être branchée sur Power BI ou Looker
 
 ## Architecture
 
@@ -43,7 +46,7 @@ Staging : une vue par table source. On y nettoie, on caste les types, on renomme
 
 Intermediate : la logique métier. C'est ici qu'on assemble les tables, qu'on agrège les paiements au niveau de la commande, qu'on calcule les délais de livraison. Ces modèles sont matérialisés en éphémère : ils ne créent pas d'objet dans Snowflake, leur SQL est injecté directement dans les modèles qui les utilisent.
 
-Marts : le produit fini, consommé par la BI. On y trouve les dimensions (dim_customers, dim_products, dim_sellers) et les tables de faits (fct_orders, fct_order_items). C'est un modèle en étoile classique.
+Marts : le produit fini, consommé par la BI. On y trouve les dimensions (dim_customers, dim_products, dim_sellers) et les tables de faits (fct_orders, fct_order_items). C'est un modèle en étoile classique, complété par rpt_monthly_sales, une table d'indicateurs mensuels prête pour un tableau de bord.
 
 ## Matérialisations couvertes
 
@@ -54,7 +57,7 @@ Le projet illustre volontairement les principales stratégies de matérialisatio
 | staging                   | view            | léger, toujours à jour                                  |
 | intermediate              | ephemeral       | logique réutilisable, sans objet créé dans le warehouse |
 | dimensions, fct_orders    | table           | performant à requêter pour la BI                        |
-| fct_order_items           | incremental     | n'insère que les nouvelles lignes, scalable             |
+| fct_order_items           | incremental     | ne retraite que les 30 derniers jours de commandes      |
 | orders_snapshot           | snapshot        | historise les changements de statut (SCD type 2)        |
 | traduction des catégories | seed            | table de correspondance versionnée dans le repo         |
 
@@ -64,17 +67,18 @@ Le projet illustre volontairement les principales stratégies de matérialisatio
 models/
   staging/        modèles de nettoyage, un par source
   intermediate/   jointures et logique métier (éphémère)
-  marts/          modèle en étoile (dimensions et faits)
+  marts/          modèle en étoile, indicateurs mensuels et métriques
 seeds/            CSV versionnés (traduction des catégories produit)
 snapshots/        suivi historique du statut des commandes
 macros/           fonctions SQL réutilisables
-tests/            tests singuliers écrits en SQL
-analyses/         requêtes ad hoc, compilées sans être matérialisées
+tests/            tests singuliers écrits en SQL et test générique min_row_count
+scripts/          chargement des CSV dans DuckDB pour tester sans Snowflake
+ci/               profil et versions utilisés par GitHub Actions
 ```
 
 ## Le dataset
 
-Olist Brazilian E-Commerce, disponible sur Kaggle : neuf tables reliées entre elles couvrant les commandes, les clients, les produits, les vendeurs, les paiements, les avis et la géolocalisation. C'est un jeu de données réaliste qui permet de vraies jointures et un vrai modèle dimensionnel.
+Olist Brazilian E-Commerce, disponible sur Kaggle : neuf fichiers reliés entre elles couvrant les commandes, les clients, les produits, les vendeurs, les paiements, les avis et la géolocalisation. C'est un jeu de données réaliste qui permet de vraies jointures et un vrai modèle dimensionnel.
 
 Lien : https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce
 
@@ -111,6 +115,19 @@ dbt docs serve
 
 La configuration de connexion (compte, utilisateur, warehouse) se fait dans le fichier profiles.yml, situé dans ~/.dbt/ et volontairement exclu du dépôt pour des raisons de sécurité.
 
+La table fct_order_items est incrémentale. Après une modification de sa logique, il faut la reconstruire une fois en entier : `dbt build --full-refresh --select fct_order_items`.
+
+### Tester sans compte Snowflake
+
+Le projet se construit aussi sur DuckDB, avec les CSV du dépôt :
+
+```bash
+pip install -r ci/requirements.txt
+python scripts/load_raw_duckdb.py
+dbt deps
+dbt build --profiles-dir ci
+```
+
 ## Quelques commandes utiles
 
 ```bash
@@ -122,7 +139,30 @@ dbt compile                       # générer le SQL sans l'exécuter
 
 ## Tests et qualité
 
-Le projet combine deux types de tests. Les tests génériques (unicité, valeurs non nulles, valeurs autorisées, intégrité référentielle) sont déclarés dans les fichiers YAML à côté des modèles. Les tests singuliers, écrits en SQL dans le dossier tests/, vérifient des règles métier précises, par exemple qu'aucun article n'a un prix négatif ou qu'une commande n'est jamais livrée avant d'avoir été passée.
+Les tests génériques (unicité, valeurs non nulles, valeurs autorisées, intégrité référentielle, nombre minimal de lignes) sont déclarés dans les fichiers YAML à côté des modèles. Les tests singuliers, écrits en SQL dans le dossier tests/, vérifient des règles métier :
+
+- un article a toujours un prix positif et des frais de port qui ne sont pas négatifs ;
+- une commande n'est jamais livrée avant d'avoir été passée ;
+- aucun article vendu ne disparaît entre la source et la table de faits.
+
+À chaque push sur main et à chaque pull request, GitHub Actions charge les CSV dans DuckDB, construit tous les modèles et lance tous les tests. Cette vérification ne remplace pas un `dbt build` sur Snowflake : les deux moteurs ont quelques différences de SQL, gérées dans macros/.
+
+## Métriques
+
+Les indicateurs sont définis une seule fois dans models/marts/_semantic_models.yml (couche sémantique dbt), avec les mêmes règles que rpt_monthly_sales.
+
+| Métrique                 | Définition                                                                              | Valeur sur le dataset |
+| ------------------------ | --------------------------------------------------------------------------------------- | --------------------- |
+| chiffre_affaires         | prix des articles, sans frais de port ni commandes annulées ou indisponibles            | 13,49 M BRL           |
+| nb_commandes             | commandes avec au moins un article, sans les annulées ni les indisponibles              | 98 199                |
+| panier_moyen             | chiffre_affaires / nb_commandes                                                         | 137,42 BRL            |
+| taux_livraison_a_l_heure | part des commandes livrées qui sont arrivées au plus tard le jour annoncé               | 93,2 %                |
+
+Pour les interroger, avec MetricFlow (`pip install "dbt-metricflow[dbt-snowflake]"`) :
+
+```bash
+mf query --metrics chiffre_affaires,panier_moyen --group-by metric_time__month
+```
 
 ## Documentation
 
