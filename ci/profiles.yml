@@ -1,0 +1,8 @@
+# Profil utilisé par GitHub Actions : une base DuckDB locale, donc aucun identifiant Snowflake.
+olist_analytics:
+  target: ci
+  outputs:
+    ci:
+      type: duckdb
+      path: OLIST.duckdb
+      threads: 4

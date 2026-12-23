@@ -1,0 +1,43 @@
+name: dbt
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DBT_PROFILES_DIR: ci
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: ci/requirements.txt
+
+      - name: Installer dbt
+        run: pip install -r ci/requirements.txt
+
+      - name: Charger les données brutes dans DuckDB
+        run: python scripts/load_raw_duckdb.py
+
+      - name: Installer les paquets dbt
+        run: dbt deps
+
+      - name: Construire et tester tous les modèles
+        run: dbt build
+
+      - name: Relancer le chargement incrémental
+        run: dbt build --select fct_order_items
+
+      - name: Vérifier les métriques
+        run: mf validate-configs
