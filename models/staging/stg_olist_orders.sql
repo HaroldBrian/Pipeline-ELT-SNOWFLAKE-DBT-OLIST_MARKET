@@ -7,11 +7,11 @@ renamed AS (
         order_id,
         customer_id,
         order_status,
-        try_to_timestamp_ntz(order_purchase_timestamp) AS order_at,
-        try_to_timestamp_ntz(order_approved_at) AS order_approved_at,
-        try_to_timestamp_ntz(order_delivered_carrier_date) AS order_delivered_carrier_at,
-        try_to_timestamp_ntz(order_delivered_customer_date) AS order_delivered_customer_at,
-        try_to_timestamp_ntz(order_estimated_delivery_date) AS order_estimated_delivery_at
+        {{ to_timestamp_safe('order_purchase_timestamp') }} AS order_at,
+        {{ to_timestamp_safe('order_approved_at') }} AS order_approved_at,
+        {{ to_timestamp_safe('order_delivered_carrier_date') }} AS order_delivered_carrier_at,
+        {{ to_timestamp_safe('order_delivered_customer_date') }} AS order_delivered_customer_at,
+        {{ to_timestamp_safe('order_estimated_delivery_date') }} AS order_estimated_delivery_at
     FROM source
 )
 

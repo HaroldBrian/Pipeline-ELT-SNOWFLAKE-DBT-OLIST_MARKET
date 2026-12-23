@@ -6,7 +6,7 @@ renamed AS (
     SELECT
         seller_id,
         seller_zip_code_prefix AS zip_code_prefix,
-        INITCAP(seller_city) AS seller_city,
+        {{ clean_city('seller_city') }} AS seller_city,
         UPPER(seller_state) AS seller_state
     FROM source
 )

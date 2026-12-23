@@ -3,3 +3,9 @@ target/
 dbt_packages/
 logs/
 .env
+.DS_Store
+.user.yml
+*.duckdb
+*.duckdb.wal
+.venv/
+__pycache__/

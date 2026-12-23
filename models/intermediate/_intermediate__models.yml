@@ -1,0 +1,11 @@
+version: 2
+
+models:
+  - name: int_order_items_joined
+    description: "Articles vendus, enrichis avec le produit, sa catégorie et le vendeur"
+
+  - name: int_payment_aggregated
+    description: "Paiements regroupés, 1 ligne par commande"
+
+  - name: int_orders_enriched
+    description: "Commandes enrichies avec le client, le paiement, l'avis et les délais de livraison"

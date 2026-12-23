@@ -9,8 +9,8 @@ renamed AS (
         review_score,
         review_comment_title AS comment_title,
         review_comment_message AS comment_message,
-        try_to_timestamp_ntz(review_creation_date) AS review_created_at,
-        try_to_timestamp_ntz(review_answer_timestamp) AS review_answered_at
+        {{ to_timestamp_safe('review_creation_date') }} AS review_created_at,
+        {{ to_timestamp_safe('review_answer_timestamp') }} AS review_answered_at
     FROM source
 )
 

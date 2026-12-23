@@ -17,6 +17,10 @@ seed-paths: ["seeds"]
 macro-paths: ["macros"]
 snapshot-paths: ["snapshots"]
 
+vars:
+  # nombre de jours repris à chaque chargement incrémental de fct_order_items
+  incremental_lookback_days: 30
+
 clean-targets: # directories to be removed by `dbt clean`
   - "target"
   - "dbt_packages"

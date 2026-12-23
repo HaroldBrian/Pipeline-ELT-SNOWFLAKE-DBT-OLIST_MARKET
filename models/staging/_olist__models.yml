@@ -5,70 +5,93 @@ models:
     description: "Commandes nettoyées, 1 ligne par commande"
     columns:
       - name: order_id
-        tests: [not_null, unique]
+        data_tests: [not_null, unique]
       - name: customer_id
-        tests:
+        data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('stg_olist_customers')
                 field: customer_id
+      - name: order_at
+        description: "Date et heure de l'achat"
+        data_tests: [not_null]
       - name: order_status
-        tests:
+        data_tests:
           - accepted_values:
               arguments:
                 values:
-                  [
-                    "delivered",
-                    "shipped",
-                    "canceled",
-                    "created",
-                    "approved",
-                    "processing",
-                  ]
+                  - created
+                  - approved
+                  - invoiced
+                  - processing
+                  - shipped
+                  - delivered
+                  - canceled
+                  - unavailable
 
   - name: stg_olist_order_items
-    description: "Staging model for Olist order items"
+    description: "Articles des commandes, 1 ligne par article vendu"
     columns:
       - name: order_item_id
-        tests:
-          - not_null
+        data_tests: [not_null]
       - name: order_id
-        tests:
+        data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('stg_olist_orders')
                 field: order_id
       - name: product_id
-        tests: [not_null]
+        data_tests: [not_null]
+
+  - name: stg_olist_order_payments
+    description: "Paiements nettoyés, 1 ligne par versement"
+    columns:
+      - name: order_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_olist_orders')
+                field: order_id
 
   - name: stg_olist_customers
-    description: "Staging model for Olist customers"
+    description: "Clients nettoyés, 1 ligne par customer_id"
     columns:
       - name: customer_id
-        tests: [not_null, unique]
+        description: "Identifiant propre à chaque commande"
+        data_tests: [not_null, unique]
       - name: customer_unique_id
-        tests: [not_null]
+        description: "Identifiant de la personne, commun à toutes ses commandes"
+        data_tests: [not_null]
 
   - name: stg_olist_products
-    description: "Staging model for Olist products"
+    description: "Produits nettoyés, 1 ligne par produit"
     columns:
       - name: product_id
-        tests: [not_null, unique]
+        data_tests: [not_null, unique]
 
   - name: stg_olist_order_reviews
-    description: "Staging model for Olist product reviews"
+    description: "Avis clients nettoyés"
     columns:
       - name: review_score
-        tests:
+        description: "Note de 1 à 5"
+        data_tests:
           - not_null
           - accepted_values:
               arguments:
                 values: [1, 2, 3, 4, 5]
+                quote: false
 
   - name: stg_olist_sellers
-    description: "Staging model for Olist sellers"
+    description: "Vendeurs nettoyés, 1 ligne par vendeur"
     columns:
       - name: seller_id
-        tests: [not_null, unique]
+        data_tests: [not_null, unique]
+
+  - name: stg_olist_geolocation
+    description: "Coordonnées moyennes, 1 ligne par préfixe de code postal"
+    columns:
+      - name: zip_code_prefix
+        data_tests: [not_null, unique]

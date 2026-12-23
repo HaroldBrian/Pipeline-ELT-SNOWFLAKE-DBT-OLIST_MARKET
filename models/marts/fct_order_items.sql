@@ -41,6 +41,10 @@ SELECT * FROM final
 
 {% if is_incremental() %}
 
-    WHERE order_at > (SELECT MAX(order_at) FROM {{ this }})
+    -- on reprend les derniers jours pour mettre à jour le statut des commandes récentes
+    WHERE order_at >= (
+        SELECT {{ dbt.dateadd("day", -var("incremental_lookback_days"), "MAX(order_at)") }}
+        FROM {{ this }}
+    )
 
 {% endif %}

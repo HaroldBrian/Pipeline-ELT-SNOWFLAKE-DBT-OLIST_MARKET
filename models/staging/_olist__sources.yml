@@ -2,59 +2,81 @@ version: 2
 
 sources:
   - name: olist_raw
-    description: "Raw Olist data"
+    description: "Données brutes Olist, chargées depuis S3 sans transformation"
     database: "OLIST"
     schema: RAW
     tables:
       - name: olist_orders
-        description: "The main orders table"
+        description: "Commandes, 1 ligne par commande"
+        data_tests:
+          - min_row_count:
+              arguments:
+                min_rows: 99000
         columns:
           - name: order_id
-            test: [not_null, unique]
+            data_tests: [not_null, unique]
           - name: customer_id
-            test: [not_null]
+            data_tests: [not_null]
 
       - name: olist_order_items
-        description: "The items in each order"
+        description: "Articles des commandes, 1 ligne par article"
+        data_tests:
+          - min_row_count:
+              arguments:
+                min_rows: 112000
+          - dbt_utils.unique_combination_of_columns:
+              arguments:
+                combination_of_columns: [order_id, order_item_id]
         columns:
-          - name: order_item_id
-            test: [not_null, unique]
           - name: order_id
-            test: [not_null]
+            data_tests: [not_null]
+          - name: order_item_id
+            description: "Numéro de l'article dans la commande (1, 2, 3...) : unique seulement avec order_id"
+            data_tests: [not_null]
           - name: product_id
-            test: [not_null]
+            data_tests: [not_null]
+          - name: seller_id
+            data_tests: [not_null]
 
       - name: olist_customers
-        description: "Customer information linked to orders"
+        description: "Clients, 1 ligne par customer_id (un identifiant par commande)"
         columns:
           - name: customer_id
-            test: [not_null, unique]
+            data_tests: [not_null, unique]
 
       - name: olist_order_payments
-        description: "Payment details for each order"
+        description: "Paiements, 1 ligne par versement"
+        data_tests:
+          - dbt_utils.unique_combination_of_columns:
+              arguments:
+                combination_of_columns: [order_id, payment_sequential]
         columns:
-          - name: payment_id
-            test: [not_null, unique]
+          - name: order_id
+            data_tests: [not_null]
 
       - name: olist_order_reviews
-        description: "Customer reviews and scores for orders"
+        description: "Avis clients. Un même review_id peut porter sur plusieurs commandes"
+        data_tests:
+          - dbt_utils.unique_combination_of_columns:
+              arguments:
+                combination_of_columns: [review_id, order_id]
         columns:
           - name: review_id
-            test: [not_null, unique]
+            data_tests: [not_null]
           - name: order_id
-            test: [not_null]
+            data_tests: [not_null]
 
       - name: olist_products
-        description: "Product catalog with dimensions and category"
+        description: "Catalogue des produits, avec dimensions et catégorie"
         columns:
           - name: product_id
-            test: [not_null, unique]
+            data_tests: [not_null, unique]
 
       - name: olist_sellers
-        description: "Seller information and location"
+        description: "Vendeurs et leur localisation"
         columns:
           - name: seller_id
-            test: [not_null, unique]
+            data_tests: [not_null, unique]
 
       - name: olist_geolocation
-        description: "Zip code to lat/lng geolocation mapping"
+        description: "Coordonnées par préfixe de code postal, plusieurs lignes par préfixe"

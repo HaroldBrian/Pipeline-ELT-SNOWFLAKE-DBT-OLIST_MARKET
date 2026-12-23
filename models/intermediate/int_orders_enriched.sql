@@ -24,8 +24,8 @@ enriched AS (
         orders.order_approved_at,
         orders.order_delivered_customer_at,
 
-        datediff(day, orders.order_at, orders.order_delivered_customer_at) as delivery_days,
-        datediff(day, orders.order_estimated_delivery_at, orders.order_delivered_customer_at) as delivery_vs_estimated_days,
+        {{ dbt.datediff("orders.order_at", "orders.order_delivered_customer_at", "day") }} as delivery_days,
+        {{ dbt.datediff("orders.order_estimated_delivery_at", "orders.order_delivered_customer_at", "day") }} as delivery_vs_estimated_days,
 
         customers.customer_unique_id,
         customers.customer_city,
@@ -33,7 +33,7 @@ enriched AS (
 
         payments.total_paid,
         payments.nb_payment_lines,
-        payments.payment_type_sample AS payment_type,
+        payments.main_payment_type,
 
         reviews.max_review_score
     FROM orders

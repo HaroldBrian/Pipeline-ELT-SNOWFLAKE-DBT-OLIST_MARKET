@@ -35,7 +35,7 @@ joined AS (
     FROM items
     JOIN products ON items.product_id = products.product_id
     JOIN sellers ON items.seller_id = sellers.seller_id
-    JOIN category_translation ON products.category_name_pt = category_translation.product_category_name
+    LEFT JOIN category_translation ON products.category_name_pt = category_translation.product_category_name
 )
 
 SELECT * FROM joined

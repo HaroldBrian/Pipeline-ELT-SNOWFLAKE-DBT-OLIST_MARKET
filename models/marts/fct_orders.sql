@@ -13,12 +13,13 @@ final AS (
         order_delivered_customer_at,
         delivery_days,
         delivery_vs_estimated_days,
+        total_paid,
+        main_payment_type,
         max_review_score,
 
-        CASE 
-            WHEN delivery_vs_estimated_days <= 0 THEN true else false end as is_delivered_on_time,
-        CASE 
-            WHEN order_status = 'delivered' THEN true else false end as is_delivered
+        -- reste NULL tant que la commande n'est pas livrée : ce n'est pas un retard
+        delivery_vs_estimated_days <= 0 AS is_delivered_on_time,
+        order_status = 'delivered' AS is_delivered
 
     FROM orders
 )

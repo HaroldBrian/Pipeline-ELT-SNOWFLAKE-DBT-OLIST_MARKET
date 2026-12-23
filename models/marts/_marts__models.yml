@@ -2,52 +2,90 @@ version: 2
 
 models:
   - name: fct_orders
-    description: "Fact table for Olist orders"
+    description: "Table de faits des commandes, 1 ligne par commande"
     columns:
       - name: order_id
-        tests: [unique, not_null]
+        data_tests: [unique, not_null]
       - name: customer_unique_id
-        tests:
+        data_tests:
           - not_null
           - relationships:
               arguments:
-                to: ref('stg_olist_customers')
+                to: ref('dim_customers')
                 field: customer_unique_id
+      - name: total_paid
+        description: "Montant total payé, en réaux (BRL). NULL si aucun paiement n'est connu"
+      - name: main_payment_type
+        description: "Moyen de paiement du plus gros versement"
+      - name: delivery_days
+        description: "Nombre de jours entre l'achat et la livraison"
+      - name: delivery_vs_estimated_days
+        description: "Écart en jours avec la date annoncée : négatif si la commande arrive en avance"
+      - name: is_delivered_on_time
+        description: "Vrai si livrée au plus tard le jour annoncé. NULL si la commande n'est pas livrée"
+      - name: is_delivered
+        data_tests: [not_null]
       - name: max_review_score
-        tests:
+        description: "Meilleure note laissée sur la commande, NULL sans avis"
+        data_tests:
           - accepted_values:
               arguments:
                 values: [1, 2, 3, 4, 5]
-              config:
-                where: "max_review_score is not null"
+                quote: false
 
   - name: fct_order_items
-    description: "Fact table for Olist order items"
+    description: "Table de faits des ventes, 1 ligne par article vendu"
     columns:
       - name: order_item_pk
-        tests: [unique, not_null]
+        description: "Clé technique construite sur order_id et order_item_id"
+        data_tests: [unique, not_null]
       - name: order_id
-        tests: [not_null]
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_orders')
+                field: order_id
+      - name: product_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_products')
+                field: product_id
+      - name: seller_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_sellers')
+                field: seller_id
+      - name: category_name
+        description: "Catégorie en anglais, à défaut en portugais, sinon 'unknown'"
+        data_tests: [not_null]
 
   - name: dim_customers
-    description: "Dimension table for Olist customers"
+    description: "Dimension des clients, 1 ligne par personne"
     columns:
-      - name: customer_id
-        tests: [unique, not_null]
+      - name: customer_unique_id
+        data_tests: [unique, not_null]
+      - name: customer_city
+        description: "Ville de la dernière commande"
       - name: customer_segment
-        tests:
+        description: "loyal : 3 commandes ou plus, repeat : 2 commandes, one time : 1 commande"
+        data_tests:
           - accepted_values:
               arguments:
                 values: ["loyal", "repeat", "one time"]
 
   - name: dim_products
-    description: "Dimension table for Olist products"
+    description: "Dimension des produits, 1 ligne par produit"
     columns:
       - name: product_id
-        tests: [unique, not_null]
+        data_tests: [unique, not_null]
 
   - name: dim_sellers
-    description: "Dimension table for Olist sellers"
+    description: "Dimension des vendeurs, 1 ligne par vendeur"
     columns:
       - name: seller_id
-        tests: [unique, not_null]
+        data_tests: [unique, not_null]
