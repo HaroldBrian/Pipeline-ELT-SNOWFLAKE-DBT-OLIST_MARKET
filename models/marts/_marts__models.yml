@@ -89,3 +89,32 @@ models:
     columns:
       - name: seller_id
         data_tests: [unique, not_null]
+
+  - name: rpt_monthly_sales
+    description: "Indicateurs de vente par mois d'achat, prêts pour un tableau de bord. Montants en réaux (BRL)"
+    columns:
+      - name: order_month
+        data_tests: [unique, not_null]
+      - name: revenue
+        description: "Chiffre d'affaires : prix des articles, sans les frais de port ni les commandes annulées ou indisponibles"
+        data_tests: [not_null]
+      - name: nb_orders
+        description: "Commandes avec au moins un article, sans les annulées ni les indisponibles"
+      - name: average_basket
+        description: "Panier moyen : revenue / nb_orders"
+      - name: on_time_delivery_rate
+        description: "Part des commandes livrées qui sont arrivées au plus tard le jour annoncé, entre 0 et 1"
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1
+
+  - name: time_spine_daily
+    description: "Calendrier d'un jour par ligne, nécessaire aux métriques"
+    time_spine:
+      standard_granularity_column: date_day
+    columns:
+      - name: date_day
+        granularity: day
+        data_tests: [unique, not_null]

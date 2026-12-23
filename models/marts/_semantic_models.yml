@@ -1,0 +1,104 @@
+version: 2
+
+semantic_models:
+  - name: order_items
+    description: "Ventes, 1 ligne par article"
+    model: ref('fct_order_items')
+    defaults:
+      agg_time_dimension: order_at
+    entities:
+      - name: article
+        type: primary
+        expr: order_item_pk
+      - name: commande
+        type: foreign
+        expr: order_id
+    dimensions:
+      - name: order_at
+        type: time
+        type_params:
+          time_granularity: day
+      - name: order_status
+        type: categorical
+      - name: category_name
+        type: categorical
+    measures:
+      - name: items_revenue
+        agg: sum
+        expr: item_price
+      - name: orders_with_items
+        agg: count_distinct
+        expr: order_id
+
+  - name: orders
+    description: "Commandes, 1 ligne par commande"
+    model: ref('fct_orders')
+    defaults:
+      agg_time_dimension: order_at
+    entities:
+      - name: commande
+        type: primary
+        expr: order_id
+    dimensions:
+      - name: order_at
+        type: time
+        type_params:
+          time_granularity: day
+      - name: main_payment_type
+        type: categorical
+    measures:
+      - name: delivered_orders
+        agg: sum
+        expr: CASE WHEN is_delivered AND is_delivered_on_time IS NOT NULL THEN 1 ELSE 0 END
+      - name: on_time_orders
+        agg: sum
+        expr: CASE WHEN is_delivered AND is_delivered_on_time THEN 1 ELSE 0 END
+
+metrics:
+  - name: chiffre_affaires
+    label: "Chiffre d'affaires"
+    description: "Prix des articles vendus en BRL, sans frais de port ni commandes annulées ou indisponibles"
+    type: simple
+    type_params:
+      measure: items_revenue
+    filter: |
+      {{ Dimension('article__order_status') }} NOT IN ('canceled', 'unavailable')
+
+  - name: nb_commandes
+    label: "Nombre de commandes"
+    description: "Commandes avec au moins un article, sans les annulées ni les indisponibles"
+    type: simple
+    type_params:
+      measure: orders_with_items
+    filter: |
+      {{ Dimension('article__order_status') }} NOT IN ('canceled', 'unavailable')
+
+  - name: panier_moyen
+    label: "Panier moyen"
+    description: "Chiffre d'affaires divisé par le nombre de commandes"
+    type: ratio
+    type_params:
+      numerator: chiffre_affaires
+      denominator: nb_commandes
+
+  - name: commandes_livrees
+    label: "Commandes livrées"
+    description: "Commandes livrées dont la date de livraison est connue"
+    type: simple
+    type_params:
+      measure: delivered_orders
+
+  - name: commandes_livrees_a_l_heure
+    label: "Commandes livrées à l'heure"
+    description: "Commandes livrées au plus tard le jour annoncé"
+    type: simple
+    type_params:
+      measure: on_time_orders
+
+  - name: taux_livraison_a_l_heure
+    label: "Taux de livraison à l'heure"
+    description: "Part des commandes livrées qui sont arrivées au plus tard le jour annoncé"
+    type: ratio
+    type_params:
+      numerator: commandes_livrees_a_l_heure
+      denominator: commandes_livrees
